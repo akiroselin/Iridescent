@@ -1,0 +1,659 @@
+{
+  "name": "AIimage-processing-text",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "9f165101-5b81-493a-b260-08f8a4ac24f6",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        176,
+        0
+      ],
+      "id": "91405308-e7b8-4a8b-beb3-4999a8e0a10e",
+      "name": "Webhook",
+      "webhookId": "9f165101-5b81-493a-b260-08f8a4ac24f6"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.action }}",
+                    "rightValue": "generate",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "6dd97315-2a50-4d3f-b251-ca28e64f5a38"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "6fe70f7d-8ab6-429c-a30c-e0cd433a5928",
+                    "leftValue": "={{ $json.body.action }}",
+                    "rightValue": "edit",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        368,
+        0
+      ],
+      "id": "fb7ff369-8e1a-4f5e-b0e4-81b8485ad152",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        656,
+        16
+      ],
+      "id": "50022403-2acd-44b6-93f1-ff6c2ba49825",
+      "name": "DeepSeek Chat Model",
+      "credentials": {
+        "deepSeekApi": {
+          "id": "7TtaRM0bSNSr8x0t",
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"prompt\": \"California\",\n\t\"image_size\": \"square\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        800,
+        16
+      ],
+      "id": "45192005-9779-42b3-b4dc-cfe824c91a73",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        -208
+      ],
+      "id": "8b5cd16f-a9d9-4a57-af92-842d80667afe",
+      "name": "Wait",
+      "webhookId": "5266b7f5-7eec-4f68-b246-59e72dbe6dd8"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai-hk.com/fal-ai/flux-1/dev",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "prompt",
+              "value": "={{ $json.output.prompt }}"
+            },
+            {
+              "name": "webhook",
+              "value": "https://www.openai-hk.com/test/2025/fal"
+            },
+            {
+              "name": "image_size",
+              "value": "={{ $json.output.image_size }}"
+            },
+            {
+              "name": "guidance_scale",
+              "value": "3.5"
+            },
+            {
+              "name": "num_images",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        -208
+      ],
+      "id": "5c0213bb-cdb5-450c-b7f8-4d3c41d2736f",
+      "name": "CreateImage",
+      "retryOnFail": true,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "8EKUXpE2xtQ2WSPN",
+          "name": "HKAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Webhook').item.json.body.prompt }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "你是一位ai图像Pormpts专家，根据用户的简单修改提示进行进一步丰富。\n详细描述修改的部分具体是什么，修改后的最终效果应该是什么。\n注：使用英文进行输出，只输出prompt部分，不要输出其他解释性文本或多余的特殊符号。"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        656,
+        208
+      ],
+      "id": "d16cb087-e907-4d94-9475-1ec273cfcfd4",
+      "name": "Editimage-Prompt"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Webhook').item.json.body.prompt }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "你是一位ai图像生成提示大师，你的任务：\n 一.根据用户的简单描述来完善用户图像生成的Prompt。\n  规则- 1.生成的提示词用于Flux模型。 \n        2. 描述需尽量详尽，包括主体,背景，氛围，光线，风格，构图等。\n        3.输出标准：英文输出，字数在300字左右，不要输出多余解释性文本和特殊字符。\n \n  二.判断用户需求输出图像宽高比（Possible enum values: square_hd, square, portrait_4_3, portrait_16_9, landscape_4_3, landscape_16_9），如用户无需求可判断图像内容来生成宽高比（通常人物肖像为竖屏，风景则为横屏），如果你也不确定请保持默认“square”."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        656,
+        -208
+      ],
+      "id": "e0802620-25e2-4502-877d-2c2657fdf82d",
+      "name": "Createimage-Prompt"
+    },
+    {
+      "parameters": {
+        "respondWith": "binary",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "image/png"
+              },
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              },
+              {
+                "name": "Access-Control-Allow-Methods",
+                "value": "POST,OPTIONS"
+              },
+              {
+                "name": "Access-Control-Allow-Headers",
+                "value": "Content-Type"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1280,
+        -48
+      ],
+      "id": "0cb2f1ed-4399-4414-af83-ee508172ba5e",
+      "name": "Respond-Webhook-Create"
+    },
+    {
+      "parameters": {
+        "respondWith": "binary",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "image/png"
+              },
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              },
+              {
+                "name": "Access-Control-Allow-Methods",
+                "value": "POST,OPTIONS"
+              },
+              {
+                "name": "Access-Control-Allow-Headers",
+                "value": "Content-Type"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1328,
+        384
+      ],
+      "id": "bf708b7d-9c1a-4aa0-aa9b-07546e9e30a9",
+      "name": "Respond-Webhook-Edit"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://queue.fal.run/fal-ai/nano-banana/edit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.apiBody.toJsonString() }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1248,
+        192
+      ],
+      "id": "908aba22-6845-49e6-9d0e-e807d0bb40d4",
+      "name": "EditImge",
+      "retryOnFail": true,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "MPtzv9ndU2H8GKpk",
+          "name": "FalAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1392,
+        192
+      ],
+      "id": "95a2d83f-2cad-4ec0-98c3-678ef697fbe2",
+      "name": "Wait1",
+      "webhookId": "5266b7f5-7eec-4f68-b246-59e72dbe6dd8"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.response_url.replaceAll(\"queue.fal.run\" ,\"api.openai-hk.com\") }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer hk-pf3cn410000152619a52a831e78d45424d2dd91abfae6e62"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1280,
+        -208
+      ],
+      "id": "b9098367-a9b5-4177-bef7-c93f21cf96d6",
+      "name": "query-CreateImge",
+      "retryOnFail": true,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.response_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1008,
+        384
+      ],
+      "id": "db1afb26-24ad-45af-835b-51149be14937",
+      "name": "query-EditImge",
+      "retryOnFail": true,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "MPtzv9ndU2H8GKpk",
+          "name": "FalAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.images[0].url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        -48
+      ],
+      "id": "8af162aa-8562-4c50-9ca5-b2719c558a6d",
+      "name": "get-createimage",
+      "retryOnFail": true,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.images[0].url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1168,
+        384
+      ],
+      "id": "2f2bc446-eab8-44c9-8fd5-d06b5e10f2f5",
+      "name": "get-editimage",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "// 循环遍历Binary二进制文件并构建base64\nconst imageUrls = Object.values($input.item.binary).map(binaryItem => \n  `data:${binaryItem.mimeType};base64,${binaryItem.data}`\n);\n\n//输出参数可自行添加\nconst finalBody = {\n  \"prompt\": $input.first().json.output.prompt,\n  \"image_urls\": imageUrls\n};\n\n// 返回一个对象\nreturn {\n  apiBody: finalBody\n};\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1088,
+        192
+      ],
+      "id": "5e181195-fb05-4247-87f6-821a6a9c060b",
+      "name": "Set-Body"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        944,
+        192
+      ],
+      "id": "6318ca14-5f9f-4186-b194-5e904016e225",
+      "name": "Merge"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Createimage-Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Editimage-Prompt",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Createimage-Prompt",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Editimage-Prompt",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Createimage-Prompt",
+            "type": "ai_outputParser",
+            "index": 0
+          },
+          {
+            "node": "Editimage-Prompt",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "query-CreateImge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CreateImage": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Createimage-Prompt": {
+      "main": [
+        [
+          {
+            "node": "CreateImage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Editimage-Prompt": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "EditImge": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "query-EditImge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "query-CreateImge": {
+      "main": [
+        [
+          {
+            "node": "get-createimage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get-createimage": {
+      "main": [
+        [
+          {
+            "node": "Respond-Webhook-Create",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "query-EditImge": {
+      "main": [
+        [
+          {
+            "node": "get-editimage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get-editimage": {
+      "main": [
+        [
+          {
+            "node": "Respond-Webhook-Edit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set-Body": {
+      "main": [
+        [
+          {
+            "node": "EditImge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Set-Body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b3879d62-6b7d-4bfd-be1a-c9709dce80c8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c374828f32a2fd1fabf82ee7835579fcae44729894d25af8aaace07afda0166a"
+  },
+  "id": "rppCbrxthavRBVTz",
+  "tags": []
+}
